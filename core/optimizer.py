@@ -265,7 +265,7 @@ settings put system peak_refresh_rate {max_hz}
 """
 
     log(f"Applying {snap.oem_family} speed, display ({max_hz} Hz), ART GC/IORap, and GPU stability tweaks...")
-    out = adb.shell_script(serial, common_cmds + oem_cmds + '\necho "DONE_SPEED_BOOST"', timeout=60)
+    out = adb.shell_script(snap.serial, common_cmds + oem_cmds + '\necho "DONE_SPEED_BOOST"', timeout=60)
     for line in out.splitlines():
         if line.strip():
             log(f"  {line.strip()}")
@@ -368,7 +368,7 @@ done
 echo "DONE_NETWORK_BOOST"
 """
     log(f"Applying Wi-Fi low-latency, 5G stability, and Private DNS ({dns_provider})...")
-    out = adb.shell_script(serial, script, timeout=60)
+    out = adb.shell_script(snap.serial, script, timeout=60)
     for line in out.splitlines():
         if line.strip():
             log(f"  {line.strip()}")
@@ -376,6 +376,7 @@ echo "DONE_NETWORK_BOOST"
 
 def apply_background_clamping(
     adb: AdbClient,
+    serial: str,
     keep_notif_pkgs: List[str],
     strict_pkgs: List[str],
     log: LogCallback,
@@ -609,6 +610,7 @@ def run_full_one_click_optimize(
         log("--- Step 4/5: Clamping Background Drainers (Notifications Kept Safe) ---")
         rk, rs = apply_background_clamping(
             adb,
+            before_snap.serial,
             before_snap.background_hogs_keep_notif,
             before_snap.background_hogs_strict,
             log,
