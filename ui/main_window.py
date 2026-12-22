@@ -1188,9 +1188,10 @@ class MainWindow(QMainWindow):
             return
 
         def _work():
-            assert self.adb and self.latest_snapshot
+            assert self.adb and self.latest_snapshot and self.current_serial
             return apply_background_clamping(
                 self.adb,
+                self.current_serial,
                 self.latest_snapshot.background_hogs_keep_notif,
                 self.latest_snapshot.background_hogs_strict,
                 self.worker.log_signal.emit,
