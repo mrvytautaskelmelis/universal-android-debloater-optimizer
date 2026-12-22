@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Set
@@ -443,14 +444,21 @@ def compile_arm64_and_trim(
     compiled: List[str] = []
     log(f"Compiling {len(targets)} core apps into native ARM64 (-m speed)...")
     for pkg in targets:
-        res = adb.shell(snap.serial, f'cmd package compile -m speed -f "{pkg}" 2>&1', timeout=45).strip()
+        try:
+            res = adb.shell(snap.serial, f'cmd package compile -m speed -f "{pkg}" 2>&1', timeout=240).strip()
+        except subprocess.TimeoutExpired:
+            log(f"  COMPILE {pkg} -> SKIPPED (timed out after 240s; continuing)")
+            continue
         if "Success" in res:
             compiled.append(pkg)
         log(f"  COMPILE {pkg} -> {res or 'done'}")
 
     if run_bg_dexopt:
         log("Running system-wide cmd package bg-dexopt-job (may take 30-90s)...")
-        dex_out = adb.shell(snap.serial, "cmd package bg-dexopt-job 2>&1", timeout=180).strip()
+        try:
+            dex_out = adb.shell(snap.serial, "cmd package bg-dexopt-job 2>&1", timeout=180).strip()
+        except subprocess.TimeoutExpired:
+            dex_out = "still running on the device (timed out after 180s; continuing)"
         log(f"  bg-dexopt-job -> {dex_out or 'done'}")
 
     return compiled
