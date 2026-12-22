@@ -793,6 +793,19 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "ADB Device Not Detected", msg_text)
             return
 
+        self.devices = ready
+        prev = self.current_serial
+        self.device_combo.clear()
+        for d in ready:
+            self.device_combo.addItem(d.display_label, d.serial)
+        if prev:
+            idx = self.device_combo.findData(prev)
+            if idx >= 0:
+                self.device_combo.setCurrentIndex(idx)
+        self.current_serial = self.device_combo.currentData()
+        if self.current_serial:
+            self._scan_serial(self.current_serial)
+
     def on_wireless_adb(self) -> None:
         dlg = WirelessAdbDialog(self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
@@ -812,19 +825,6 @@ class MainWindow(QMainWindow):
             self.scan_connected_devices()
         except AdbError as exc:
             QMessageBox.warning(self, "Wireless ADB Error", str(exc))
-
-        self.devices = ready
-        prev = self.current_serial
-        self.device_combo.clear()
-        for d in ready:
-            self.device_combo.addItem(d.display_label, d.serial)
-        if prev:
-            idx = self.device_combo.findData(prev)
-            if idx >= 0:
-                self.device_combo.setCurrentIndex(idx)
-        self.current_serial = self.device_combo.currentData()
-        if self.current_serial:
-            self._scan_serial(self.current_serial)
 
     def _scan_serial(self, serial: str) -> None:
         self.log(f"Scanning {serial} (hardware, battery, CPU, RAM, network, bloat & security)...")
